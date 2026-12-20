@@ -67,7 +67,7 @@ class ConnectionsScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(24),
       children: [
         const SectionHeader(
-          title: 'Connections',
+          title: 'Project profiles',
           subtitle: "Manage each project's saved hardware profile.",
         ),
         const SizedBox(height: 8),

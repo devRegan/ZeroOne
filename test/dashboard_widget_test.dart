@@ -232,7 +232,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
 
-    expect(find.text('connected'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
     expect(find.text('21 C'), findsWidgets);
 
     await tester.tap(find.text('Press and hold'));
@@ -245,7 +245,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.physicalSize = const Size(360, 1400);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await pumpMakerHub(tester);
@@ -264,10 +264,17 @@ void main() {
           find.byType(DashboardWidgetRenderer).first,
         )
         .config;
-    await tester.drag(
-      find.byKey(Key('dashboard-drag-${initialConfig.id}')),
-      const Offset(300, 220),
+    final dragHandle = find.byKey(Key('dashboard-drag-${initialConfig.id}'));
+    await tester.ensureVisible(dragHandle);
+    final dragStart = tester.getCenter(dragHandle);
+    final dashboardGrid = tester.getRect(
+      find.byKey(const Key('dashboard-widget-grid')),
     );
+    final dragTarget = Offset(
+      dashboardGrid.left + dashboardGrid.width * 0.35,
+      dashboardGrid.top + 240,
+    );
+    await tester.dragFrom(dragStart, dragTarget - dragStart);
     await tester.pumpAndSettle();
     final movedConfig = tester
         .widget<DashboardWidgetRenderer>(
@@ -290,7 +297,11 @@ void main() {
     expect(resizedConfig.width, greaterThan(movedConfig.width));
     expect(resizedConfig.height, greaterThan(movedConfig.height));
 
-    await tester.tap(find.byTooltip('Widget settings'));
+    await tester.tap(
+      find.byKey(Key('dashboard-widget-actions-${initialConfig.id}')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('dashboard-settings-${initialConfig.id}')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Throttle');
     await tester.tap(find.text('Save widget'));

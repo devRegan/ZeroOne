@@ -17,13 +17,24 @@ real-device testing.
 
 ## Getting started
 
-Install the [Flutter SDK](https://docs.flutter.dev/get-started/install) and the
-Android SDK, then run:
+Install Git, the [Flutter SDK](https://docs.flutter.dev/get-started/install)
+with Dart 3.14.0 or newer, and the Android SDK. To set up a fresh checkout:
 
 ```sh
+git clone https://github.com/devRegan/ZeroOne.git
+cd ZeroOne
+flutter doctor
 flutter pub get
 flutter run
 ```
+
+The Android SDK and a connected device or emulator are needed to run the
+Android app. Building for iOS additionally requires macOS and Xcode. Generated
+Flutter and platform build files are recreated by Flutter when needed; the
+committed `pubspec.lock` keeps the resolved Dart dependencies consistent.
+Do not add generated output such as `build/`, `.dart_tool/`, Gradle/Xcode
+caches, or signing keys to Git. Private repositories are still subject to
+GitHub file-size limits and should not contain credentials.
 
 Run the automated tests with:
 

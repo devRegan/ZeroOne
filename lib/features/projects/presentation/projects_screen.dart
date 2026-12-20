@@ -69,7 +69,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   Widget _buildProjectList(List<Project> projects) {
     final visibleProjects = _filterAndSort(projects);
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
         SectionHeader(
           title: 'Projects',
@@ -171,10 +171,27 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
             ),
           )
         else
-          for (final project in visibleProjects) ...[
-            _buildProjectTile(project),
-            const SizedBox(height: 8),
-          ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 12.0;
+              final columns = constraints.maxWidth >= 760 ? 2 : 1;
+              final cardWidth = columns == 1
+                  ? constraints.maxWidth
+                  : (constraints.maxWidth - spacing) / columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final project in visibleProjects)
+                    SizedBox(
+                      width: cardWidth,
+                      child: _buildProjectTile(project),
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }

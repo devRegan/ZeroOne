@@ -72,119 +72,126 @@ class _CodeSnippetEditorDialogState extends State<CodeSnippetEditorDialog> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            TextFormField(
-              key: const Key('sketch-title'),
-              controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Title'),
-              validator: _requiredValue,
-            ),
-            TextFormField(
-              key: const Key('sketch-file-name'),
-              controller: _fileNameController,
-              decoration: const InputDecoration(
-                labelText: 'File name (.ino, .cpp, or .h)',
-              ),
-              validator: _validateFileName,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<BoardType?>(
-              key: const Key('sketch-board'),
-              initialValue: _board,
-              decoration: const InputDecoration(labelText: 'Board'),
-              items: [
-                const DropdownMenuItem<BoardType?>(
-                  value: null,
-                  child: Text('Any board'),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                TextFormField(
+                  key: const Key('sketch-title'),
+                  controller: _titleController,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                  validator: _requiredValue,
                 ),
-                for (final board in BoardType.values)
-                  DropdownMenuItem<BoardType?>(
-                    value: board,
-                    child: Text(board.label),
+                TextFormField(
+                  key: const Key('sketch-file-name'),
+                  controller: _fileNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'File name (.ino, .cpp, or .h)',
                   ),
-              ],
-              onChanged: (board) => setState(() => _board = board),
-            ),
-            DropdownButtonFormField<String?>(
-              key: const Key('sketch-project'),
-              initialValue: _projectId,
-              decoration: const InputDecoration(labelText: 'Linked project'),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Not linked'),
+                  validator: _validateFileName,
                 ),
-                for (final project in widget.projects)
-                  DropdownMenuItem<String?>(
-                    value: project.id,
-                    child: Text(project.name),
+                DropdownButtonFormField<BoardType?>(
+                  key: const Key('sketch-board'),
+                  initialValue: _board,
+                  decoration: const InputDecoration(labelText: 'Board'),
+                  items: [
+                    const DropdownMenuItem<BoardType?>(
+                      value: null,
+                      child: Text('Any board'),
+                    ),
+                    for (final board in BoardType.values)
+                      DropdownMenuItem<BoardType?>(
+                        value: board,
+                        child: Text(board.label),
+                      ),
+                  ],
+                  onChanged: (board) => setState(() => _board = board),
+                ),
+                DropdownButtonFormField<String?>(
+                  key: const Key('sketch-project'),
+                  initialValue: _projectId,
+                  decoration: const InputDecoration(
+                    labelText: 'Linked project',
                   ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Not linked'),
+                    ),
+                    for (final project in widget.projects)
+                      DropdownMenuItem<String?>(
+                        value: project.id,
+                        child: Text(project.name),
+                      ),
+                  ],
+                  onChanged: (projectId) =>
+                      setState(() => _projectId = projectId),
+                ),
+                TextFormField(
+                  key: const Key('sketch-tags'),
+                  controller: _tagsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Tags',
+                    helperText: 'Separate tags with commas.',
+                  ),
+                ),
+                TextFormField(
+                  key: const Key('sketch-notes'),
+                  controller: _notesController,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Notes'),
+                ),
+                TextFormField(
+                  key: const Key('sketch-wiring-notes'),
+                  controller: _wiringController,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Wiring notes'),
+                ),
+                TextFormField(
+                  key: const Key('sketch-libraries'),
+                  controller: _librariesController,
+                  minLines: 1,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Libraries',
+                    helperText: 'Separate library names with commas.',
+                  ),
+                ),
+                Text(
+                  'Arduino / ESP source',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 300,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: TextField(
+                    key: const Key('sketch-source-editor'),
+                    controller: _codeController,
+                    expands: true,
+                    maxLines: null,
+                    minLines: null,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    keyboardType: TextInputType.multiline,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      hintText: 'Paste or edit your C++ sketch',
+                    ),
+                  ),
+                ),
               ],
-              onChanged: (projectId) => setState(() => _projectId = projectId),
-            ),
-            TextFormField(
-              key: const Key('sketch-tags'),
-              controller: _tagsController,
-              decoration: const InputDecoration(
-                labelText: 'Tags',
-                helperText: 'Separate tags with commas.',
-              ),
-            ),
-            TextFormField(
-              key: const Key('sketch-notes'),
-              controller: _notesController,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Notes'),
-            ),
-            TextFormField(
-              key: const Key('sketch-wiring-notes'),
-              controller: _wiringController,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Wiring notes'),
-            ),
-            TextFormField(
-              key: const Key('sketch-libraries'),
-              controller: _librariesController,
-              minLines: 1,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Libraries',
-                helperText: 'Separate library names with commas.',
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Arduino / ESP source',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 6),
-            Container(
-              height: 300,
-              decoration: BoxDecoration(
-                border: Border.all(color: Theme.of(context).dividerColor),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              padding: const EdgeInsets.all(8),
-              child: TextField(
-                key: const Key('sketch-source-editor'),
-                controller: _codeController,
-                expands: true,
-                maxLines: null,
-                minLines: null,
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.multiline,
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'Paste or edit your C++ sketch',
-                ),
-              ),
             ),
           ],
         ),

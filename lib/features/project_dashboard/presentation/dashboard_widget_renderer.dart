@@ -21,6 +21,9 @@ class DashboardWidgetRenderer extends StatefulWidget {
     this.sensorEnabled = true,
     this.hapticsEnabled = true,
     this.unitSystem = 'metric',
+    this.editing = false,
+    this.editLeading,
+    this.editActions,
     super.key,
   });
 
@@ -31,6 +34,9 @@ class DashboardWidgetRenderer extends StatefulWidget {
   final bool sensorEnabled;
   final bool hapticsEnabled;
   final String unitSystem;
+  final bool editing;
+  final Widget? editLeading;
+  final Widget? editActions;
 
   @override
   State<DashboardWidgetRenderer> createState() =>
@@ -82,18 +88,32 @@ class _DashboardWidgetRendererState extends State<DashboardWidgetRenderer> {
           children: [
             Row(
               children: [
-                Icon(_iconFor(config.icon), color: color, size: 20),
-                const SizedBox(width: 8),
+                if (widget.editing && widget.editLeading != null) ...[
+                  widget.editLeading!,
+                  const SizedBox(width: 4),
+                ] else ...[
+                  Icon(_iconFor(config.icon), color: color, size: 20),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (widget.editing && widget.editActions != null)
+                  widget.editActions!,
               ],
             ),
             const SizedBox(height: 12),
-            Expanded(child: _buildContent(color)),
+            Expanded(
+              child: IgnorePointer(
+                ignoring: widget.editing,
+                child: _buildContent(color),
+              ),
+            ),
           ],
         ),
       ),
@@ -355,65 +375,121 @@ class _DashboardWidgetRendererState extends State<DashboardWidgetRenderer> {
   }
 
   Widget _buildDpad(Color color) {
-    Widget direction(String symbol, String value) => IconButton.filledTonal(
-      tooltip: value,
-      onPressed: () {
-        _feedback();
-        _send({'direction': value, 'value': value});
-      },
-      icon: Text(symbol, style: const TextStyle(fontSize: 22)),
-      style: IconButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        padding: EdgeInsets.zero,
-        foregroundColor: color,
-        backgroundColor: color.withValues(alpha: 0.12),
-      ),
-      visualDensity: VisualDensity.compact,
-    );
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          direction('↑', 'up'),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+    Widget direction(String symbol, String value, {double size = 48}) =>
+        Semantics(
+          button: true,
+          label: value,
+          child: Tooltip(
+            message: value,
+            child: Material(
+              color: color.withValues(alpha: 0.12),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  _feedback();
+                  _send({'direction': value, 'value': value});
+                },
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: Center(
+                    child: Text(
+                      symbol,
+                      style: TextStyle(color: color, fontSize: 22),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < 160 || constraints.maxHeight < 152;
+        if (compact) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    direction('←', 'left', size: 44),
+                    direction('↑', 'up', size: 44),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    direction('↓', 'down', size: 44),
+                    direction('→', 'right', size: 44),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              direction('←', 'left'),
-              const SizedBox(width: 16),
-              direction('→', 'right'),
+              direction('↑', 'up'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  direction('←', 'left'),
+                  const SizedBox(width: 16),
+                  direction('→', 'right'),
+                ],
+              ),
+              direction('↓', 'down'),
             ],
           ),
-          direction('↓', 'down'),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildTextCommand(Color color) => Column(
-    children: [
-      TextField(
-        decoration: const InputDecoration(
-          hintText: 'Enter command',
-          border: OutlineInputBorder(),
-          isDense: true,
-        ),
-        onChanged: (value) => _textValue = value,
-        onSubmitted: (value) {
-          _textValue = value;
-          _send({'text': value, 'value': value});
-        },
-      ),
-      const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.tonalIcon(
-          onPressed: () => _send({'text': _textValue, 'value': _textValue}),
-          icon: const Icon(Icons.send),
-          label: const Text('Send'),
-          style: FilledButton.styleFrom(foregroundColor: color),
-        ),
-      ),
-    ],
+  Widget _buildTextCommand(Color color) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxHeight < 120;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Enter command',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            onChanged: (value) => _textValue = value,
+            onSubmitted: (value) {
+              _textValue = value;
+              _send({'text': value, 'value': value});
+            },
+          ),
+          SizedBox(height: compact ? 4 : 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              onPressed: () => _send({'text': _textValue, 'value': _textValue}),
+              icon: const Icon(Icons.send),
+              label: const Text('Send'),
+              style: FilledButton.styleFrom(
+                foregroundColor: color,
+                minimumSize: Size(0, compact ? 44 : 48),
+                tapTargetSize: compact
+                    ? MaterialTapTargetSize.shrinkWrap
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
 
   Widget _buildColorControl(Color color) => Center(
@@ -455,11 +531,15 @@ class _DashboardWidgetRendererState extends State<DashboardWidgetRenderer> {
     final selected = options.contains(_selectedOption) ? _selectedOption : null;
     return Center(
       child: DropdownButton<String>(
+        isExpanded: true,
         value: selected,
         hint: const Text('Select mode'),
         items: [
           for (final option in options)
-            DropdownMenuItem(value: option, child: Text(option)),
+            DropdownMenuItem(
+              value: option,
+              child: Text(option, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: (value) {
           if (value == null) return;

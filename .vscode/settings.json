@@ -1,3 +1,5 @@
 {
-    "cmake.sourceDirectory": "linux"
+    "cmake.sourceDirectory": "/home/regan/Desktop/ZeroOne/linux",
+    "git.ignoreLimitWarning": true,
+    "java.configuration.updateBuildConfiguration": "automatic"
 }

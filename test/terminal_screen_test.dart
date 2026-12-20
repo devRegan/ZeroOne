@@ -21,7 +21,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.physicalSize = const Size(360, 1400);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     final container = await pumpMakerHub(tester);
@@ -40,7 +40,7 @@ void main() {
     await tester.tap(find.text('Connect Mock'));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
-    expect(find.text('connected'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('terminal-add-quick-command')));
     await tester.pumpAndSettle();

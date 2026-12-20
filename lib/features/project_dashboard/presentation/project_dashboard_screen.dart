@@ -30,6 +30,8 @@ import '../../protocol/domain/protocol_settings.dart';
 import 'dashboard_widget_renderer.dart';
 import 'dashboard_widget_settings_sheet.dart';
 
+enum _WidgetEditAction { settings, duplicate, delete }
+
 class ProjectDashboardScreen extends ConsumerStatefulWidget {
   const ProjectDashboardScreen({required this.projectId, super.key});
 
@@ -286,58 +288,73 @@ class _ProjectDashboardScreenState
         ),
         const SizedBox(height: 12),
         AppCard(
-          child: Column(
-            children: [
-              Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 520;
+              final stateName = status?.state.name ?? 'disconnected';
+              final stateLabel =
+                  '${stateName[0].toUpperCase()}${stateName.substring(1)}';
+              final action = FilledButton.tonalIcon(
+                key: const Key('dashboard-connection-action'),
+                onPressed: isBusy
+                    ? null
+                    : () => isConnected
+                          ? _disconnect(project.id)
+                          : _connect(project),
+                icon: Icon(isConnected ? Icons.link_off : Icons.link),
+                label: Text(
+                  isConnected ? 'Disconnect' : _connectLabel(project),
+                ),
+              );
+              final message = status?.lastMessage;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    isConnected ? Icons.check_circle : Icons.link,
-                    color: isConnected
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
+                  Row(
+                    children: [
+                      Icon(
+                        isConnected ? Icons.check_circle : Icons.link_off,
+                        color: isConnected
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          stateLabel,
+                          key: const Key('dashboard-connection-state'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      if (!compact) action,
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      status?.state.name ?? 'disconnected',
-                      key: const Key('dashboard-connection-state'),
+                  if (message != null && message.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      message,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  ),
-                  FilledButton.tonalIcon(
-                    key: const Key('dashboard-connection-action'),
-                    onPressed: isBusy
-                        ? null
-                        : () => isConnected
-                              ? _disconnect(project.id)
-                              : _connect(project),
-                    icon: Icon(isConnected ? Icons.link_off : Icons.link),
-                    label: Text(
-                      isConnected ? 'Disconnect' : _connectLabel(project),
+                  ],
+                  if (status?.state == connection.ConnectionState.error) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Connection error: ${message ?? 'Unknown error'}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (compact) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(width: double.infinity, child: action),
+                  ],
                 ],
-              ),
-              if (status?.lastMessage case final message?
-                  when message.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
-              if (status?.state == connection.ConnectionState.error) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Connection error: ${status!.lastMessage ?? 'Unknown error'}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-            ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 16),
@@ -351,7 +368,7 @@ class _ProjectDashboardScreenState
                 title: activePage.name,
                 subtitle: useSample && !_editing
                     ? 'Sample controller'
-                    : '${widgets.length} widgets',
+                    : '${widgets.length} ${widgets.length == 1 ? 'widget' : 'widgets'}',
               ),
             ),
           ],
@@ -554,6 +571,63 @@ class _ProjectDashboardScreenState
       AsyncData<AppSettings>(:final value) => value,
       _ => const AppSettings(),
     };
+    final dragHandle = Draggable<DashboardWidgetConfig>(
+      data: config,
+      feedback: Material(
+        color: Colors.transparent,
+        child: Chip(
+          avatar: const Icon(Icons.drag_indicator),
+          label: Text(config.label.isEmpty ? config.type : config.label),
+        ),
+      ),
+      childWhenDragging: const SizedBox(
+        width: 40,
+        height: 40,
+        child: Icon(Icons.open_with),
+      ),
+      child: IconButton.filledTonal(
+        key: Key('dashboard-drag-${config.id}'),
+        tooltip: 'Drag to move',
+        onPressed: () {},
+        icon: const Icon(Icons.drag_indicator),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+    final editActions = PopupMenuButton<_WidgetEditAction>(
+      key: Key('dashboard-widget-actions-${config.id}'),
+      tooltip: 'Widget actions',
+      onSelected: (action) {
+        switch (action) {
+          case _WidgetEditAction.settings:
+            unawaited(_editWidget(project, config));
+            break;
+          case _WidgetEditAction.duplicate:
+            unawaited(_duplicateWidget(project, page, config));
+            break;
+          case _WidgetEditAction.delete:
+            unawaited(_deleteWidget(project, page, config));
+            break;
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          key: Key('dashboard-settings-${config.id}'),
+          value: _WidgetEditAction.settings,
+          child: const Text('Widget settings'),
+        ),
+        PopupMenuItem(
+          key: Key('dashboard-duplicate-${config.id}'),
+          value: _WidgetEditAction.duplicate,
+          child: const Text('Duplicate widget'),
+        ),
+        PopupMenuItem(
+          key: Key('dashboard-delete-${config.id}'),
+          value: _WidgetEditAction.delete,
+          child: const Text('Delete widget'),
+        ),
+      ],
+    );
+
     return Positioned(
       key: Key('dashboard-positioned-${config.id}'),
       left: x * cellWidth + 4,
@@ -566,76 +640,21 @@ class _ProjectDashboardScreenState
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: IgnorePointer(
-                ignoring: editing,
-                child: DashboardWidgetRenderer(
-                  key: ValueKey(config.id),
-                  config: config,
-                  value: parsed?.value,
-                  log: _log,
-                  onCommand: _sendCommand,
-                  sensorEnabled: !editing,
-                  hapticsEnabled: appSettings.hapticsEnabled,
-                  unitSystem: appSettings.unitSystem,
-                ),
+              child: DashboardWidgetRenderer(
+                key: ValueKey(config.id),
+                config: config,
+                value: parsed?.value,
+                log: _log,
+                onCommand: _sendCommand,
+                sensorEnabled: !editing,
+                hapticsEnabled: appSettings.hapticsEnabled,
+                unitSystem: appSettings.unitSystem,
+                editing: editing,
+                editLeading: editing ? dragHandle : null,
+                editActions: editing ? editActions : null,
               ),
             ),
-            if (editing) ...[
-              Positioned(
-                top: 4,
-                left: 4,
-                child: Draggable<DashboardWidgetConfig>(
-                  data: config,
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: Chip(
-                      avatar: const Icon(Icons.drag_indicator),
-                      label: Text(
-                        config.label.isEmpty ? config.type : config.label,
-                      ),
-                    ),
-                  ),
-                  childWhenDragging: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(Icons.open_with),
-                  ),
-                  child: IconButton.filledTonal(
-                    key: Key('dashboard-drag-${config.id}'),
-                    tooltip: 'Drag to move',
-                    onPressed: () {},
-                    icon: const Icon(Icons.drag_indicator),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 4,
-                right: 4,
-                child: Wrap(
-                  spacing: 2,
-                  children: [
-                    _smallEditButton(
-                      key: Key('dashboard-settings-${config.id}'),
-                      tooltip: 'Widget settings',
-                      icon: Icons.settings,
-                      onPressed: () => _editWidget(project, config),
-                    ),
-                    _smallEditButton(
-                      key: Key('dashboard-duplicate-${config.id}'),
-                      tooltip: 'Duplicate widget',
-                      icon: Icons.content_copy,
-                      onPressed: () => _duplicateWidget(project, page, config),
-                    ),
-                    _smallEditButton(
-                      key: Key('dashboard-delete-${config.id}'),
-                      tooltip: 'Delete widget',
-                      icon: Icons.delete_outline,
-                      onPressed: () => _deleteWidget(project, page, config),
-                    ),
-                  ],
-                ),
-              ),
+            if (editing)
               Positioned(
                 right: 2,
                 bottom: 2,
@@ -649,29 +668,11 @@ class _ProjectDashboardScreenState
                   },
                 ),
               ),
-            ],
           ],
         ),
       ),
     );
   }
-
-  Widget _smallEditButton({
-    required Key key,
-    required String tooltip,
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) => IconButton.filledTonal(
-    key: key,
-    tooltip: tooltip,
-    onPressed: onPressed,
-    icon: Icon(icon, size: 18),
-    visualDensity: VisualDensity.compact,
-    style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.all(6),
-    ),
-  );
 
   List<DashboardWidgetConfig> _normalizePositions(
     List<DashboardWidgetConfig> widgets,

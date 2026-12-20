@@ -44,7 +44,7 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(24),
         children: [
           const SectionHeader(
-            title: 'Settings',
+            title: 'Your preferences',
             subtitle: 'Personalize your ZeroOne experience',
           ),
           const SizedBox(height: 24),
@@ -191,6 +191,7 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               initialValue: settings.defaultBaudRate,
               decoration: const InputDecoration(
@@ -224,6 +225,7 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: settings.unitSystem,
               decoration: const InputDecoration(labelText: 'Units'),
@@ -241,6 +243,7 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: const Text('Enable auto-reconnect'),
@@ -391,6 +394,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
               DropdownButtonFormField<int>(
                 initialValue: settings.heartbeatIntervalSeconds
                     .clamp(1, 10)

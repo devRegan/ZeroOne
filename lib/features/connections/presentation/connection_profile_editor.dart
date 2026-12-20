@@ -166,9 +166,11 @@ class _ConnectionProfileEditorState extends State<ConnectionProfileEditor> {
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              spacing: 12,
               children: [
                 DropdownButtonFormField<ConnectionType>(
                   initialValue: _type,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Connection'),
                   items: [
                     for (final type in ConnectionType.values)
@@ -436,7 +438,6 @@ class _ConnectionProfileEditorState extends State<ConnectionProfileEditor> {
                   value: _autoReconnect,
                   onChanged: (value) => setState(() => _autoReconnect = value),
                 ),
-                const SizedBox(height: 8),
                 Text(
                   _type == ConnectionType.usbSerial
                       ? 'USB serial uses the selected device and serial framing. '

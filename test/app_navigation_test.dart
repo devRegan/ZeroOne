@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:maker_hub/core/widgets/maker_hub_scaffold.dart';
+
 import 'support/test_app.dart';
 
 void main() {
@@ -18,7 +20,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.physicalSize = const Size(360, 1200);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await pumpMakerHub(tester);
@@ -104,7 +106,33 @@ void main() {
     }
   });
 
+  testWidgets('wide layouts use a navigation rail instead of a bottom bar', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MakerHubScaffold(
+          title: 'Wide layout',
+          selectedIndex: 0,
+          child: Center(child: Text('Content')),
+        ),
+      ),
+    );
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Content'), findsOneWidget);
+  });
+
   testWidgets('incoming shared source opens the sketch editor', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1200);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     await pumpMakerHub(
       tester,
       initialSharedMedia: [
@@ -170,7 +198,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.physicalSize = const Size(360, 1200);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await pumpMakerHub(tester);

@@ -193,29 +193,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
             ),
           ],
         ),
-        Card(
-          child: ListTile(
-            leading: Icon(
-              isConnected ? Icons.usb : Icons.usb_off,
-              color: isConnected ? Theme.of(context).colorScheme.primary : null,
-            ),
-            title: Text(status?.state.name ?? 'disconnected'),
-            subtitle: Text(
-              status?.lastMessage ??
-                  project.connectionProfile?.type.label ??
-                  'No connection profile — Connect Mock is available.',
-            ),
-            trailing: FilledButton.tonalIcon(
-              onPressed: isBusy
-                  ? null
-                  : isConnected
-                  ? () => _disconnect(project.id)
-                  : () => _connect(project),
-              icon: Icon(isConnected ? Icons.link_off : Icons.link),
-              label: Text(isConnected ? 'Disconnect' : _connectLabel(project)),
-            ),
-          ),
-        ),
+        _buildConnectionCard(project, status, isConnected, isBusy),
         const SizedBox(height: 8),
         _buildQuickCommands(project),
         const SizedBox(height: 8),
@@ -230,6 +208,80 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
       ],
     );
   }
+
+  Widget _buildConnectionCard(
+    Project project,
+    ProjectConnectionStatus? status,
+    bool isConnected,
+    bool isBusy,
+  ) => Card(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 520;
+        final stateName = status?.state.name ?? 'disconnected';
+        final stateLabel =
+            '${stateName[0].toUpperCase()}${stateName.substring(1)}';
+        final description =
+            status?.lastMessage ??
+            project.connectionProfile?.type.label ??
+            'No connection profile — Connect Mock is available.';
+        final action = FilledButton.tonalIcon(
+          onPressed: isBusy
+              ? null
+              : isConnected
+              ? () => _disconnect(project.id)
+              : () => _connect(project),
+          icon: Icon(isConnected ? Icons.link_off : Icons.link),
+          label: Text(isConnected ? 'Disconnect' : _connectLabel(project)),
+        );
+
+        if (compact) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      isConnected ? Icons.link : Icons.link_off,
+                      color: isConnected
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        stateLabel,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 36),
+                  child: Text(description),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: action),
+              ],
+            ),
+          );
+        }
+
+        return ListTile(
+          leading: Icon(
+            isConnected ? Icons.link : Icons.link_off,
+            color: isConnected ? Theme.of(context).colorScheme.primary : null,
+          ),
+          title: Text(stateLabel),
+          subtitle: Text(description),
+          trailing: action,
+        );
+      },
+    ),
+  );
 
   Widget _buildQuickCommands(Project project) => Card(
     child: Padding(
@@ -278,33 +330,30 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
 
   Widget _buildConsoleToolbar() => Column(
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: TextField(
-              key: const Key('terminal-search'),
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Filter console',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-                isDense: true,
-                border: const OutlineInputBorder(),
-              ),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final search = TextField(
+            key: const Key('terminal-search'),
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Filter console',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+              isDense: true,
+              border: const OutlineInputBorder(),
             ),
-          ),
-          const SizedBox(width: 8),
-          DropdownButton<_TerminalDirectionFilter>(
+          );
+          final directionFilter = DropdownButton<_TerminalDirectionFilter>(
             key: const Key('terminal-direction-filter'),
             value: _directionFilter,
             onChanged: (value) {
@@ -324,33 +373,63 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
                 child: Text('TX'),
               ),
             ],
-          ),
-        ],
+          );
+
+          if (constraints.maxWidth < 440) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                search,
+                Align(alignment: Alignment.centerRight, child: directionFilter),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 8),
+              directionFilter,
+            ],
+          );
+        },
       ),
-      Row(
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text('View'),
-          const SizedBox(width: 6),
-          _modeChoice(
-            label: 'ASCII',
-            selected: _displayMode == TerminalDataMode.ascii,
-            onSelected: () =>
-                setState(() => _displayMode = TerminalDataMode.ascii),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('View'),
+              const SizedBox(width: 6),
+              _modeChoice(
+                label: 'ASCII',
+                selected: _displayMode == TerminalDataMode.ascii,
+                onSelected: () =>
+                    setState(() => _displayMode = TerminalDataMode.ascii),
+              ),
+              const SizedBox(width: 4),
+              _modeChoice(
+                label: 'HEX',
+                selected: _displayMode == TerminalDataMode.hex,
+                onSelected: () =>
+                    setState(() => _displayMode = TerminalDataMode.hex),
+              ),
+            ],
           ),
-          const SizedBox(width: 4),
-          _modeChoice(
-            label: 'HEX',
-            selected: _displayMode == TerminalDataMode.hex,
-            onSelected: () =>
-                setState(() => _displayMode = TerminalDataMode.hex),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Auto-scroll'),
+              Switch.adaptive(
+                key: const Key('terminal-auto-scroll'),
+                value: _autoScroll,
+                onChanged: (value) => setState(() => _autoScroll = value),
+              ),
+            ],
           ),
-          const Spacer(),
-          Switch.adaptive(
-            key: const Key('terminal-auto-scroll'),
-            value: _autoScroll,
-            onChanged: (value) => setState(() => _autoScroll = value),
-          ),
-          const Text('Auto-scroll'),
           IconButton(
             tooltip: 'Copy visible log',
             onPressed: _filteredEntries.isEmpty ? null : _copyVisibleLog,
@@ -465,24 +544,24 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Send', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(width: 8),
               _modeChoice(
                 label: 'ASCII',
                 selected: _sendMode == TerminalDataMode.ascii,
                 onSelected: () =>
                     setState(() => _sendMode = TerminalDataMode.ascii),
               ),
-              const SizedBox(width: 4),
               _modeChoice(
                 label: 'HEX',
                 selected: _sendMode == TerminalDataMode.hex,
                 onSelected: () =>
                     setState(() => _sendMode = TerminalDataMode.hex),
               ),
-              const Spacer(),
               DropdownButton<TerminalLineEnding>(
                 key: const Key('terminal-line-ending'),
                 value: _lineEnding,

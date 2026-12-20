@@ -8,32 +8,32 @@ class AppBottomNavigationBar extends StatelessWidget {
 
   final int selectedIndex;
 
-  static const _destinations = <_Destination>[
-    _Destination(
+  static const destinations = <AppNavigationDestination>[
+    AppNavigationDestination(
       'Projects',
       AppRoutes.home,
       Icons.folder_outlined,
       Icons.folder,
     ),
-    _Destination(
+    AppNavigationDestination(
       'Connect',
       AppRoutes.connections,
       Icons.cable_outlined,
       Icons.cable,
     ),
-    _Destination(
+    AppNavigationDestination(
       'Camera',
       AppRoutes.camera,
       Icons.camera_alt_outlined,
       Icons.camera_alt,
     ),
-    _Destination(
+    AppNavigationDestination(
       'Code',
       AppRoutes.codeLibrary,
       Icons.code_outlined,
       Icons.code,
     ),
-    _Destination(
+    AppNavigationDestination(
       'Settings',
       AppRoutes.settings,
       Icons.settings_outlined,
@@ -52,10 +52,10 @@ class AppBottomNavigationBar extends StatelessWidget {
           ? NavigationDestinationLabelBehavior.onlyShowSelected
           : NavigationDestinationLabelBehavior.alwaysShow,
       onDestinationSelected: (index) {
-        context.go(_destinations[index].location);
+        context.go(destinations[index].location);
       },
       destinations: [
-        for (final destination in _destinations)
+        for (final destination in destinations)
           NavigationDestination(
             icon: Icon(destination.icon),
             selectedIcon: Icon(destination.selectedIcon),
@@ -66,8 +66,38 @@ class AppBottomNavigationBar extends StatelessWidget {
   }
 }
 
-class _Destination {
-  const _Destination(this.label, this.location, this.icon, this.selectedIcon);
+class AppNavigationRail extends StatelessWidget {
+  const AppNavigationRail({required this.selectedIndex, super.key});
+
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationRail(
+      selectedIndex: selectedIndex,
+      labelType: NavigationRailLabelType.all,
+      onDestinationSelected: (index) {
+        context.go(AppBottomNavigationBar.destinations[index].location);
+      },
+      destinations: [
+        for (final destination in AppBottomNavigationBar.destinations)
+          NavigationRailDestination(
+            icon: Icon(destination.icon),
+            selectedIcon: Icon(destination.selectedIcon),
+            label: Text(destination.label),
+          ),
+      ],
+    );
+  }
+}
+
+class AppNavigationDestination {
+  const AppNavigationDestination(
+    this.label,
+    this.location,
+    this.icon,
+    this.selectedIcon,
+  );
 
   final String label;
   final String location;
